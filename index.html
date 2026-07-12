@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Environmental Impact Simulator - Maritime & Air Transport</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌍 Environmental Impact Simulator</h1>
+            <p class="subtitle">Maritime & Air Transport Emission Tracker</p>
+        </header>
+
+        <div class="main-grid">
+            <!-- Control Panel -->
+            <div class="panel control-panel">
+                <h2>🎮 Controls</h2>
+                
+                <div class="control-group">
+                    <label>Transport Mode:</label>
+                    <select id="transportMode">
+                        <option value="ship">🚢 Cargo Ship</option>
+                        <option value="airplane">✈️ Airplane</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label>Route:</label>
+                    <select id="routeSelect">
+                        <option value="india-usa-east">India → USA (East Coast)</option>
+                        <option value="india-usa-west">India → USA (West Coast)</option>
+                        <option value="china-europe">China → Europe</option>
+                        <option value="uae-brazil">UAE → Brazil</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label>Fuel Type:</label>
+                    <select id="fuelType">
+                        <option value="hfo">Heavy Fuel Oil (HFO)</option>
+                        <option value="diesel">Diesel</option>
+                        <option value="lng">LNG</option>
+                        <option value="biofuel">Biofuel</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label>Time Speed: <span id="speedValue">1x</span></label>
+                    <input type="range" id="timeSpeed" min="1" max="20" value="1">
+                    <div class="speed-buttons">
+                        <button onclick="setSpeed(1)">1x</button>
+                        <button onclick="setSpeed(3)">3x</button>
+                        <button onclick="setSpeed(5)">5x</button>
+                        <button onclick="setSpeed(10)">10x</button>
+                        <button onclick="setSpeed(20)">20x</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <button id="startBtn" class="btn-start" onclick="startSimulation()">▶️ Start Simulation</button>
+                    <button id="pauseBtn" class="btn-pause" onclick="pauseSimulation()" disabled>⏸️ Pause</button>
+                    <button id="resetBtn" class="btn-reset" onclick="resetSimulation()">🔄 Reset</button>
+                </div>
+            </div>
+
+            <!-- Map Section -->
+            <div class="panel map-panel">
+                <h2>🗺️ Live Tracking Map</h2>
+                <div id="map"></div>
+                <div class="map-overlay">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <div class="progress-text">
+                        <span id="progressPercent">0%</span> | 
+                        <span id="distanceTraveled">0 km</span> / <span id="totalDistance">0 km</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Event Panel -->
+            <div class="panel event-panel">
+                <h2>⚠️ Add Events (Click to Add)</h2>
+                <div class="event-buttons">
+                    <button class="event-btn storm" onclick="addEvent('storm')">🌪️ Storm</button>
+                    <button class="event-btn mechanical" onclick="addEvent('mechanical')">🔧 Mechanical Fault</button>
+                    <button class="event-btn delay" onclick="addEvent('delay')">⏰ Port Delay</button>
+                    <button class="event-btn piracy" onclick="addEvent('piracy')">☠️ Piracy Threat</button>
+                    <button class="event-btn leak" onclick="addEvent('leak')">🛢️ Fuel Leak</button>
+                    <button class="event-btn traffic" onclick="addEvent('traffic')">🚦 Traffic Congestion</button>
+                </div>
+                
+                <h3>📝 Custom Event</h3>
+                <div class="custom-event-form">
+                    <input type="text" id="customEventName" placeholder="Event Name">
+                    <input type="number" id="customDelay" placeholder="Delay (hours)" min="0">
+                    <input type="number" id="customCost" placeholder="Extra Cost ($)" min="0">
+                    <input type="number" id="customEmission" placeholder="Extra CO₂ (tons)" min="0">
+                    <button onclick="addCustomEvent()">➕ Add Custom Event</button>
+                </div>
+
+                <div class="active-events">
+                    <h3>📋 Active Events</h3>
+                    <div id="eventsList"></div>
+                </div>
+            </div>
+
+            <!-- Statistics Panel -->
+            <div class="panel stats-panel">
+                <h2>📊 Real-time Statistics</h2>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">💰</div>
+                        <div class="stat-value" id="totalCost">$0</div>
+                        <div class="stat-label">Total Cost</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">🏭</div>
+                        <div class="stat-value" id="totalEmissions">0 tons</div>
+                        <div class="stat-label">CO₂ Emissions</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">⏱️</div>
+                        <div class="stat-value" id="elapsedTime">0h 0m</div>
+                        <div class="stat-label">Elapsed Time</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">🎯</div>
+                        <div class="stat-value" id="eta">--:--</div>
+                        <div class="stat-label">ETA</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">⚡</div>
+                        <div class="stat-value" id="efficiency">100%</div>
+                        <div class="stat-label">Efficiency</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">🌊</div>
+                        <div class="stat-value" id="currentSpeed">0 knots</div>
+                        <div class="stat-label">Current Speed</div>
+                    </div>
+                </div>
+
+                <div class="charts-container">
+                    <div class="chart-wrapper">
+                        <canvas id="emissionsChart"></canvas>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="costChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Data Feed -->
+            <div class="panel data-feed-panel">
+                <h2>📡 Live Data Feed</h2>
+                <div class="feed-tabs">
+                    <button class="tab-btn active" onclick="showTab('vessels')">🚢 Vessels</button>
+                    <button class="tab-btn" onclick="showTab('aircraft')">✈️ Aircraft</button>
+                    <button class="tab-btn" onclick="showTab('weather')">🌤️ Weather</button>
+                </div>
+                
+                <div id="vesselsTab" class="tab-content active">
+                    <div id="vesselsData" class="data-list"></div>
+                </div>
+                
+                <div id="aircraftTab" class="tab-content">
+                    <div id="aircraftData" class="data-list"></div>
+                </div>
+                
+                <div id="weatherTab" class="tab-content">
+                    <div id="weatherData" class="data-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Simulation Log -->
+        <div class="panel log-panel">
+            <h2>📜 Simulation Log</h2>
+            <div id="simulationLog" class="log-container"></div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
